@@ -1,0 +1,62 @@
+{
+  "mappings": [
+    {
+      "name": "RPI pago - respuesta normal ACEPTADO (~600 ms)",
+      "priority": 10,
+      "request": { "method": "POST", "urlPath": "/rpi/v2/pagos" },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": { "estado": "ACEPTADO", "codigo": "OK", "id_rpi": "RPI-SIM-1" },
+        "fixedDelayMilliseconds": 600
+      }
+    },
+    {
+      "name": "RPI pago - cuenta destino terminada en 0503 -> 503 RPI-NR",
+      "priority": 1,
+      "request": {
+        "method": "POST", "urlPath": "/rpi/v2/pagos",
+        "bodyPatterns": [ { "matchesJsonPath": "$[?(@.cuenta_destino =~ /.*0503/)]" } ]
+      },
+      "response": {
+        "status": 503,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": { "codigo": "RPI-NR" }
+      }
+    },
+    {
+      "name": "RPI pago - cuenta destino terminada en 0011 -> responde a los 11 s (demora de la cola larga)",
+      "priority": 1,
+      "request": {
+        "method": "POST", "urlPath": "/rpi/v2/pagos",
+        "bodyPatterns": [ { "matchesJsonPath": "$[?(@.cuenta_destino =~ /.*0011/)]" } ]
+      },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": { "estado": "ACEPTADO", "codigo": "OK", "id_rpi": "RPI-SIM-LENTO" },
+        "fixedDelayMilliseconds": 11000
+      }
+    },
+    {
+      "name": "RPI pago - cuenta destino terminada en 0099 -> RECHAZADO",
+      "priority": 1,
+      "request": {
+        "method": "POST", "urlPath": "/rpi/v2/pagos",
+        "bodyPatterns": [ { "matchesJsonPath": "$[?(@.cuenta_destino =~ /.*0099/)]" } ]
+      },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": { "estado": "RECHAZADO", "codigo": "RPI-CUENTA-INVALIDA", "id_rpi": "RPI-SIM-2" },
+        "fixedDelayMilliseconds": 300
+      }
+    },
+    {
+      "name": "RPI consulta por referencia - 404 (la RPI no tiene el pago)",
+      "priority": 10,
+      "request": { "method": "GET", "urlPathPattern": "/rpi/v2/pagos/.*" },
+      "response": { "status": 404 }
+    }
+  ]
+}
