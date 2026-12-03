@@ -1,5 +1,5 @@
 # Registro de decisiones — DS-BE-20261119-9w9e
-Inicio: 16:53 · Fin de la Parte 1: <completar> · Fin: <completar>
+Inicio: 16:53 · Fin de la Parte 1: 17:09 · Fin: 18:10
 
 ## Supuestos
 | # | Supuesto | Por qué lo asumí | Qué cambiaría si es falso |
