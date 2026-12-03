@@ -1,0 +1,79 @@
+plugins {
+    id 'java'
+    id 'org.springframework.boot' version '3.5.7'
+    id 'io.spring.dependency-management' version '1.1.7'
+}
+
+group = 'com.baf'
+version = '1.0.0'
+
+repositories {
+    mavenCentral()
+}
+
+// El JDK local puede ser más nuevo que 21; el bytecode se compila para Java 21.
+tasks.withType(JavaCompile).configureEach {
+    options.release = 21
+}
+
+ext {
+    resilience4jVersion = '2.3.0'
+    pactVersion = '4.6.17'
+}
+
+dependencies {
+    implementation 'org.springframework.boot:spring-boot-starter-webflux'
+    implementation 'org.springframework.boot:spring-boot-starter-security'
+    implementation 'org.springframework.boot:spring-boot-starter-oauth2-resource-server'
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
+
+    implementation 'org.springframework:spring-r2dbc'
+    implementation 'io.r2dbc:r2dbc-pool'
+    implementation 'org.postgresql:r2dbc-postgresql'
+
+    implementation "io.github.resilience4j:resilience4j-circuitbreaker:${resilience4jVersion}"
+    implementation "io.github.resilience4j:resilience4j-retry:${resilience4jVersion}"
+    implementation "io.github.resilience4j:resilience4j-reactor:${resilience4jVersion}"
+
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'io.projectreactor:reactor-test'
+    testImplementation 'org.testcontainers:postgresql'
+    testImplementation 'org.testcontainers:junit-jupiter'
+    testImplementation 'org.wiremock:wiremock-standalone:3.9.2'
+    testImplementation "au.com.dius.pact.consumer:junit5:${pactVersion}"
+    testImplementation 'org.awaitility:awaitility'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+// Docker Engine 29+ exige API >= 1.44 y el cliente de Testcontainers 1.x negocia una anterior.
+// Si usa Docker < 25, ejecute con -PdockerApiVersion=1.41 (o el que soporte).
+def dockerApiVersion = findProperty('dockerApiVersion') ?: '1.44'
+
+tasks.named('test') {
+    systemProperty 'api.version', dockerApiVersion
+    systemProperty 'pact.rootDir', "$buildDir/pacts"
+    useJUnitPlatform {
+        excludeTags 'performance'
+    }
+    testLogging {
+        events 'passed', 'failed', 'skipped'
+        showStandardStreams = false
+        exceptionFormat = 'full'
+    }
+}
+
+// Presupuesto de rendimiento del extracto (1,1 M de movimientos). Requiere Docker.
+tasks.register('performanceTest', Test) {
+    description = 'Mide el endpoint de movimientos con volumen de producción.'
+    group = 'verification'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    systemProperty 'api.version', dockerApiVersion
+    useJUnitPlatform {
+        includeTags 'performance'
+    }
+    testLogging {
+        showStandardStreams = true
+    }
+    outputs.upToDateWhen { false }
+}
