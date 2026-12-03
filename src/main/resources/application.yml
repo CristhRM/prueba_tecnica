@@ -1,0 +1,59 @@
+spring:
+  application:
+    name: transferencias
+  main:
+    web-application-type: reactive
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.r2dbc.R2dbcAutoConfiguration
+      - org.springframework.boot.autoconfigure.r2dbc.R2dbcTransactionManagerAutoConfiguration
+      - org.springframework.boot.autoconfigure.sql.init.SqlInitializationAutoConfiguration
+
+server:
+  port: 8080
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+baf:
+  db:
+    host: ${DB_HOST:localhost}
+    host-lectura: ${DB_HOST_LECTURA:}
+    port: ${DB_PORT:5432}
+    name: ${DB_NAME:transferencias}
+    user: ${DB_USER:transferencias}
+    password: ${DB_PASSWORD}
+    escritura:
+      max: ${DB_POOL_ESCRITURA:30}
+      acquire-timeout: 2s
+      statement-timeout: 10s
+      lock-timeout: 5s
+    lectura:
+      max: ${DB_POOL_LECTURA:10}
+      acquire-timeout: 500ms
+      statement-timeout: 2s
+  seguridad:
+    jwt-secret: ${JWT_SECRET}
+    data-key: ${DATA_KEY}
+  rpi:
+    base-url: ${RPI_URL:http://localhost:9090}
+    usuario: ${RPI_USUARIO}
+    clave: ${RPI_CLAVE}
+  transferencias:
+    espera-respuesta-canal: 2500ms
+    ventana-sin-registro: 30m
+    lote-verificacion: 50
+    intervalo-barrido: 10s
+
+logging:
+  level:
+    root: INFO
+    com.baf: INFO
